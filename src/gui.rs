@@ -21,11 +21,30 @@ use theme::*;
 
 pub(crate) const MARK: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/mark.rgba"));
 include!(concat!(env!("OUT_DIR"), "/mark.rs"));
+const MARK_CLASSIC: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/mark-classic.rgba"));
+
+/// The mark Settings' App icon chose: the new drawing, or the classic winged picture.
+fn mark(classic: bool) -> &'static [u8] {
+    if classic {
+        MARK_CLASSIC
+    } else {
+        MARK
+    }
+}
+
+fn window_icon(classic: bool) -> egui::IconData {
+    egui::IconData {
+        rgba: mark(classic).to_vec(),
+        width: MARK_SIDE as u32,
+        height: MARK_SIDE as u32,
+    }
+}
 
 pub const TITLE: &str = "Noctorium Song Find";
 
 pub fn run() -> Result<(), String> {
     let places = Places::system();
+    let classic = Settings::load(&places).classic_icon;
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(TITLE)
@@ -33,11 +52,7 @@ pub fn run() -> Result<(), String> {
             .with_inner_size([980.0, 720.0])
             .with_min_inner_size([620.0, 520.0])
             .with_drag_and_drop(true)
-            .with_icon(egui::IconData {
-                rgba: MARK.to_vec(),
-                width: MARK_SIDE as u32,
-                height: MARK_SIDE as u32,
-            }),
+            .with_icon(window_icon(classic)),
         ..Default::default()
     };
     eframe::run_native(
@@ -502,6 +517,11 @@ impl eframe::App for App {
         }
 
         if self.settings != self.saved {
+            if self.settings.classic_icon != self.saved.classic_icon {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Icon(Some(Arc::new(window_icon(
+                    self.settings.classic_icon,
+                )))));
+            }
             self.settings.tidy();
             if let Err(why) = self.settings.save(&self.places) {
                 self.toast(format!("Settings could not be saved: {why}"));
@@ -564,16 +584,16 @@ impl App {
 impl App {
     fn bar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            let texture = ui
-                .ctx()
-                .data_mut(|d| d.get_temp::<egui::TextureHandle>(egui::Id::new("mark")));
+            let classic = self.settings.classic_icon;
+            let id = egui::Id::new(("mark", classic));
+            let texture = ui.ctx().data_mut(|d| d.get_temp::<egui::TextureHandle>(id));
             let texture = texture.unwrap_or_else(|| {
-                let image = egui::ColorImage::from_rgba_unmultiplied([MARK_SIDE, MARK_SIDE], MARK);
+                let image =
+                    egui::ColorImage::from_rgba_unmultiplied([MARK_SIDE, MARK_SIDE], mark(classic));
                 let handle = ui
                     .ctx()
                     .load_texture("mark", image, egui::TextureOptions::LINEAR);
-                ui.ctx()
-                    .data_mut(|d| d.insert_temp(egui::Id::new("mark"), handle.clone()));
+                ui.ctx().data_mut(|d| d.insert_temp(id, handle.clone()));
                 handle
             });
             ui.add(egui::Image::new(&texture).fit_to_exact_size(egui::vec2(30.0, 30.0)));
@@ -1096,6 +1116,11 @@ impl App {
             ui.checkbox(
                 &mut self.settings.notify_when_done,
                 "Tell me when the song is found, if I'm in another window",
+            );
+            ui.add_space(6.0);
+            ui.checkbox(
+                &mut self.settings.classic_icon,
+                "Classic app icon: the winged picture, instead of the new purple drawing",
             );
             ui.add_space(6.0);
             ui.label(

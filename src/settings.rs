@@ -70,6 +70,8 @@ pub struct Settings {
     pub check_for_updates: bool,
     /// Install an update by itself, where it can be (Windows).
     pub install_updates: bool,
+    /// The classic winged picture as the window's icon and mark, instead of the new drawing.
+    pub classic_icon: bool,
 }
 
 impl Default for Settings {
@@ -89,6 +91,7 @@ impl Default for Settings {
             acoustid_key: String::new(),
             check_for_updates: true,
             install_updates: true,
+            classic_icon: false,
         }
     }
 }

@@ -16,7 +16,19 @@ fn main() {
     let out = PathBuf::from(std::env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
     println!("cargo:rerun-if-env-changed=NOCTORIUM_VERSION");
 
-    mark(&out);
+    let side = mark(&out, "assets/noctorium-song-find.png", "mark.rgba");
+    // Settings' App icon: the classic winged picture, the same size.
+    let classic = mark(
+        &out,
+        "assets/noctorium-mark-classic.png",
+        "mark-classic.rgba",
+    );
+    assert_eq!(side, classic, "the two marks must be the same size");
+    std::fs::write(
+        out.join("mark.rs"),
+        format!("/// The mark is square; this is its side in pixels.\npub const MARK_SIDE: usize = {side};\n"),
+    )
+    .expect("could not write the mark's size");
 
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         windows_resources(&out);
@@ -27,8 +39,7 @@ fn main() {
 
 /// The window wants 8-bit RGBA, and a 256-pixel square is plenty for a taskbar and for the corner of the
 /// window, so the 512-pixel mark is halved here rather than carried at four times the size.
-fn mark(out: &Path) {
-    let source = "assets/noctorium-song-find.png";
+fn mark(out: &Path, source: &str, name: &str) -> usize {
     println!("cargo:rerun-if-changed={source}");
 
     let file = std::fs::File::open(source).expect("the mark is missing from assets/");
@@ -58,12 +69,8 @@ fn mark(out: &Path) {
         (pixels, width)
     };
 
-    std::fs::write(out.join("mark.rgba"), &pixels).expect("could not write the decoded mark");
-    std::fs::write(
-        out.join("mark.rs"),
-        format!("/// The mark is square; this is its side in pixels.\npub const MARK_SIDE: usize = {side};\n"),
-    )
-    .expect("could not write the mark's size");
+    std::fs::write(out.join(name), &pixels).expect("could not write the decoded mark");
+    side
 }
 
 /// Each two-by-two block averaged into one pixel, weighted by how opaque each of the four is, so the
