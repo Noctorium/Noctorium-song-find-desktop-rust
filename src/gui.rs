@@ -32,11 +32,19 @@ fn mark(classic: bool) -> &'static [u8] {
     }
 }
 
+/// The new icon's window and taskbar picture, at [WINDOW_SIDE]: drawn for that size rather than shrunk by Windows.
+const WINDOW: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/window.rgba"));
+
 fn window_icon(classic: bool) -> egui::IconData {
+    let (rgba, side) = if classic {
+        (MARK_CLASSIC, MARK_SIDE)
+    } else {
+        (WINDOW, WINDOW_SIDE)
+    };
     egui::IconData {
-        rgba: mark(classic).to_vec(),
-        width: MARK_SIDE as u32,
-        height: MARK_SIDE as u32,
+        rgba: rgba.to_vec(),
+        width: side as u32,
+        height: side as u32,
     }
 }
 

@@ -24,9 +24,10 @@ fn main() {
         "mark-classic.rgba",
     );
     assert_eq!(side, classic, "the two marks must be the same size");
+    let window = mark(&out, "assets/noctorium-window.png", "window.rgba");
     std::fs::write(
         out.join("mark.rs"),
-        format!("/// The mark is square; this is its side in pixels.\npub const MARK_SIDE: usize = {side};\n"),
+        format!("/// The mark is square; this is its side in pixels.\npub const MARK_SIDE: usize = {side};\n/// The window's own icon, drawn sharp at this size for the taskbar rather than shrunk by Windows.\npub const WINDOW_SIDE: usize = {window};\n"),
     )
     .expect("could not write the mark's size");
 
