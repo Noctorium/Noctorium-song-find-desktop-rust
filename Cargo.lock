@@ -2115,7 +2115,7 @@ dependencies = [
 
 [[package]]
 name = "noctorium-song-find"
-version = "0.83.3"
+version = "0.84.0"
 dependencies = [
  "base64",
  "chrono",
